@@ -7,7 +7,7 @@
  *
  */
 
-import React, { useContext, useEffect, useRef } from 'react';
+import React, { useCallback, useContext, useEffect, useRef } from 'react';
 import ScrollToBottom from 'react-scroll-to-bottom';
 
 import ApiContext from '../api/ApiContext';
@@ -19,10 +19,12 @@ var TextPane = function (props) {
   const { sendPaneMessage } = useContext(ApiContext);
   const { envID, id, content, isFocused } = props;
   const contentRef = useRef();
+  const sendPaneMessageRef = useRef(sendPaneMessage);
+  sendPaneMessageRef.current = sendPaneMessage;
 
   // private events
   // --------------
-  const onEvent = (e) => {
+  const onEvent = useCallback((e) => {
     if (!isFocused) return;
 
     switch (e.type) {
@@ -38,7 +40,7 @@ var TextPane = function (props) {
         break;
       }
       case 'keyup':
-        sendPaneMessage(
+        sendPaneMessageRef.current(
           {
             event_type: 'KeyPress',
             key: e.key,
@@ -49,7 +51,7 @@ var TextPane = function (props) {
         );
         break;
     }
-  };
+  }, [envID, id, isFocused]);
 
   // define action for Pane's download button
   const handleDownload = () => {
@@ -70,7 +72,7 @@ var TextPane = function (props) {
     return function cleanup() {
       EventSystem.unsubscribe('global.event', onEvent);
     };
-  });
+  }, [onEvent]);
 
   useEffect(() => {
     let cancelled = false;
